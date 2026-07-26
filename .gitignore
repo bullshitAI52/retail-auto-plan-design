@@ -1,0 +1,20 @@
+# Secrets and local environments
+.env
+.env.*
+!.env.example
+venv/
+__pycache__/
+*.py[cod]
+
+# Local input, generated plans, and operating-system files
+input/
+output/
+.DS_Store
+
+# Unpackaged web prototype and its build artifacts
+retail-ai-design/
+node_modules/
+.next/
+
+# Local archives
+*.zip

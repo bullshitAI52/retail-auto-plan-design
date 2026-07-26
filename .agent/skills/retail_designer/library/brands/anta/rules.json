@@ -1,0 +1,15 @@
+{
+    "brand_name": "Anta",
+    "si_version": "2025_V3",
+    "design_rules": {
+        "clearance_aisle_main": 1500,
+        "clearance_shelf_gap": 1000,
+        "cashier_placement": "right_side",
+        "fitting_room_placement": "back_left",
+        "main_color": "#D71920"
+    },
+    "default_blocks": {
+        "shelf": "anta_shoe_wall_v3",
+        "cashier": "anta_cashier_std"
+    }
+}

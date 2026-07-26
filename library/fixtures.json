@@ -1,0 +1,30 @@
+[
+    {
+        "id": "fixture_shelf_1200",
+        "name": "Single Sided Shelf 1200",
+        "category": "fixture",
+        "dims": {
+            "width": 1200,
+            "depth": 450,
+            "height": 2400
+        },
+        "rules": {
+            "placement": "wall_aligned",
+            "clearance_front": 900
+        }
+    },
+    {
+        "id": "fixture_cashier_std",
+        "name": "Standard Cashier Desk",
+        "category": "furniture",
+        "dims": {
+            "width": 1800,
+            "depth": 600,
+            "height": 1100
+        },
+        "rules": {
+            "placement": "near_entrance",
+            "clearance_back": 800
+        }
+    }
+]

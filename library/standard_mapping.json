@@ -1,0 +1,10 @@
+{
+    "mappings": {
+        "0": "WALL_EXISTING",
+        "Layer1": "FIXTURES_NEW",
+        "WALL": "WALL_NEW",
+        "COLUMN": "STRUCTURE",
+        "TEXT": "ANNOTATION",
+        "DIM": "DIMENSION"
+    }
+}

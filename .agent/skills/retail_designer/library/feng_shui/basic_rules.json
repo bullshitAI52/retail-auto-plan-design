@@ -1,0 +1,30 @@
+{
+    "module_name": "Feng Shui Constraints",
+    "version": "1.0",
+    "description": "Traditional spatial logic for retail prosperity",
+    "rules": {
+        "cashier_position": {
+            "preferred": "diagonal_corner",
+            "description": "The wealth corner is typically diagonally opposite the main entrance."
+        },
+        "mirrors": {
+            "avoid_facing": [
+                "entrance",
+                "cashier"
+            ],
+            "reason": "Reflects wealth away or creates energy conflict."
+        },
+        "sharp_corners": {
+            "check_poison_arrows": true,
+            "description": "Avoid sharp furniture corners pointing directly at the entrance."
+        },
+        "restroom": {
+            "avoid_facing": [
+                "sales_area",
+                "cashier",
+                "entrance"
+            ],
+            "buffer_required": true
+        }
+    }
+}
