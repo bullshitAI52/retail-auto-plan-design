@@ -1,6 +1,8 @@
 ezdxf>=1.1.0
 numpy
+shapely>=2.0
 pandas
+openpyxl
 pdfplumber
 python-pptx
 python-dotenv

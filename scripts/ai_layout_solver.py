@@ -106,7 +106,9 @@ def solve_layout(dims, brand=None, instruction_modifiers=None):
     layout_objects.append({
         "id": "cashier_01", "block_id": "cashier_desk",
         "pos": [cx, cy], "rot": 0, "layer": "FURNITURE_FIXED",
-        "size": [cashier["w"], cashier["d"]]
+        "size": [cashier["w"], cashier["d"]],
+        "corners": [[cx, cy], [cx + cashier["w"], cy],
+                    [cx + cashier["w"], cy + cashier["d"]], [cx, cy + cashier["d"]]]
     })
 
     fitting = LIBRARY["fitting_room"]
@@ -116,7 +118,9 @@ def solve_layout(dims, brand=None, instruction_modifiers=None):
     layout_objects.append({
         "id": "fitting_01", "block_id": "fitting_room",
         "pos": [fx, fy], "rot": 0, "layer": "FURNITURE_FIXED",
-        "size": [fitting["w"], fitting["d"]]
+        "size": [fitting["w"], fitting["d"]],
+        "corners": [[fx, fy], [fx + fitting["w"], fy],
+                    [fx + fitting["w"], fy + fitting["d"]], [fx, fy + fitting["d"]]]
     })
 
     # ... (障碍物逻辑保持通用) ...
@@ -134,7 +138,12 @@ def solve_layout(dims, brand=None, instruction_modifiers=None):
     for ob in structure_obstacles:
         layout_objects.append({
             "id": ob["id"], "block_id": "column_600",
-            "pos": ob["pos"], "rot": 0, "layer": "OBSTACLES"
+            "pos": ob["pos"], "rot": 0, "layer": "OBSTACLES",
+            "size": [ob["w"], ob["d"]],
+            "corners": [[ob["pos"][0], ob["pos"][1]],
+                        [ob["pos"][0] + ob["w"], ob["pos"][1]],
+                        [ob["pos"][0] + ob["w"], ob["pos"][1] + ob["d"]],
+                        [ob["pos"][0], ob["pos"][1] + ob["d"]]]
         })
         shapely_obstacles.append(box(ob["pos"][0], ob["pos"][1], ob["pos"][0]+ob["w"], ob["pos"][1]+ob["d"]))
         
@@ -175,18 +184,22 @@ def solve_layout(dims, brand=None, instruction_modifiers=None):
         )
         
         for idx, p in enumerate(placements):
+            # 货架 pos 是中心点，真实轮廓以 corners 为准（含旋转）
+            corners = [[float(x), float(y)] for x, y in list(p["shape"].exterior.coords)[:-1]]
             layout_objects.append({
                 "id": f"shelf_{idx}",
                 "block_id": "shelf_std",
                 "pos": [p["pos"][0], p["pos"][1]],
                 "rot": p["rot"],
-                "layer": "FURNITURE_MOVABLE"
+                "layer": "FURNITURE_MOVABLE",
+                "size": [shelf_w, shelf_d],
+                "corners": corners
             })
             
     except ImportError as e:
         print(f"⚠️ VectorEngine Error: {e}")
 
-    return {"project_info": dims, "objects": layout_objects}
+    return {"project_info": dims, "boundary": boundary_coords, "objects": layout_objects}
 
 import sys
 import argparse
@@ -198,6 +211,7 @@ if __name__ == "__main__":
     parser.add_argument('--shape', type=str, default='RECT', choices=['RECT', 'L_SHAPE', 'TRIANGLE', 'SLANTED'], help='Store Shape')
     parser.add_argument('--brand', type=str, default='anta', help='Brand Name (for SI rules)')
     parser.add_argument('--instruction', type=str, default='', help='Natural Language Instruction')
+    parser.add_argument('--output', type=str, default=os.path.join('output', 'solved_layout.json'), help='Output layout JSON path')
     
     args = parser.parse_args()
     
@@ -232,7 +246,9 @@ if __name__ == "__main__":
     # 这里采用更稳妥的方式：直接修改 solve_layout
     solution = solve_layout(input_dims, brand=args.brand, instruction_modifiers=dynamic_rules)
     
-    os.makedirs(os.path.dirname(args.output), exist_ok=True)
+    out_dir = os.path.dirname(args.output)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     with open(args.output, "w") as f:
         json.dump(solution, f, indent=2)
     

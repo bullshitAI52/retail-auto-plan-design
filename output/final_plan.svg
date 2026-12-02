@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="880" viewBox="0 0 1080 880">
+<rect width="100%" height="100%" fill="white"/>
+<polygon points="40.0,840.0 1040.0,840.0 1040.0,40.0 40.0,40.0" fill="#fafafa" stroke="black" stroke-width="3"/>
+<polygon points="810.0,250.0 990.0,250.0 990.0,190.0 810.0,190.0" fill="#2e7d32" fill-opacity="0.25" stroke="#2e7d32" stroke-width="1.5"/>
+<text x="900.0" y="220.0" font-size="11" fill="#2e7d32" text-anchor="middle">cashier_desk</text>
+<polygon points="90.0,210.0 210.0,210.0 210.0,90.0 90.0,90.0" fill="#2e7d32" fill-opacity="0.25" stroke="#2e7d32" stroke-width="1.5"/>
+<text x="150.0" y="150.0" font-size="11" fill="#2e7d32" text-anchor="middle">fitting_room</text>
+<polygon points="540.0,440.0 600.0,440.0 600.0,380.0 540.0,380.0" fill="#c62828" fill-opacity="0.25" stroke="#c62828" stroke-width="1.5"/>
+<text x="570.0" y="410.0" font-size="11" fill="#c62828" text-anchor="middle">column_600</text>
+<polygon points="95.0,572.5 50.0,572.5 50.0,692.5 95.0,692.5" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="72.5" y="632.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="95.0,397.5 50.0,397.5 50.0,517.5 95.0,517.5" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="72.5" y="457.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="95.0,222.5 50.0,222.5 50.0,342.5 95.0,342.5" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="72.5" y="282.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="447.5,95.0 447.5,50.0 327.5,50.0 327.5,95.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="387.5" y="72.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="622.5,95.0 622.5,50.0 502.5,50.0 502.5,95.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="562.5" y="72.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="797.5,95.0 797.5,50.0 677.5,50.0 677.5,95.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="737.5" y="72.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="972.5,95.0 972.5,50.0 852.5,50.0 852.5,95.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="912.5" y="72.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="985.0,387.5 1030.0,387.5 1030.0,267.5 985.0,267.5" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="1007.5" y="327.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="985.0,562.5 1030.0,562.5 1030.0,442.5 985.0,442.5" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="1007.5" y="502.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="985.0,737.5 1030.0,737.5 1030.0,617.5 985.0,617.5" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="1007.5" y="677.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="902.5,785.0 902.5,830.0 1022.5,830.0 1022.5,785.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="962.5" y="807.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="727.5,785.0 727.5,830.0 847.5,830.0 847.5,785.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="787.5" y="807.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="552.5,785.0 552.5,830.0 672.5,830.0 672.5,785.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="612.5" y="807.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="377.5,785.0 377.5,830.0 497.5,830.0 497.5,785.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="437.5" y="807.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="202.5,785.0 202.5,830.0 322.5,830.0 322.5,785.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="262.5" y="807.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="301.0,494.2 269.2,526.0 354.0,610.8 385.8,579.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="327.5" y="552.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="350.0,317.5 305.0,317.5 305.0,437.5 350.0,437.5" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="327.5" y="377.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="512.5,350.0 512.5,305.0 392.5,305.0 392.5,350.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="452.5" y="327.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="687.5,350.0 687.5,305.0 567.5,305.0 567.5,350.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="627.5" y="327.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="730.0,437.5 775.0,437.5 775.0,317.5 730.0,317.5" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="752.5" y="377.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="694.2,579.0 726.0,610.8 810.8,526.0 779.0,494.2" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="752.5" y="552.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="517.5,530.0 517.5,575.0 637.5,575.0 637.5,530.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="577.5" y="552.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<polygon points="342.5,530.0 342.5,575.0 462.5,575.0 462.5,530.0" fill="#00838f" fill-opacity="0.25" stroke="#00838f" stroke-width="1.5"/>
+<text x="402.5" y="552.5" font-size="11" fill="#00838f" text-anchor="middle">shelf_std</text>
+<text x="540" y="872" font-size="13" text-anchor="middle" fill="black">10000 mm × 8000 mm</text>
+</svg>
