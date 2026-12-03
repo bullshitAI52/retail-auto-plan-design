@@ -1,8 +1,6 @@
 import json
 import math
 import os
-from shapely.geometry import Polygon, box
-from shapely.affinity import rotate
 
 # 默认通用规则 (Fallback)
 DEFAULT_RULES = {
@@ -15,13 +13,8 @@ def load_brand_rules(brand_name):
     """尝试加载品牌专属 SI 规则"""
     if not brand_name:
         return DEFAULT_RULES
-    
-    # 获取脚本所在目录，向上找 library
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    # 假设结构是 skills/retail_designer/scripts/.. -> skills/retail_designer/library
-    library_path = os.path.join(script_dir, "..", "library")
-    
-    rule_path = os.path.join(library_path, "brands", brand_name, "rules.json")
+        
+    rule_path = os.path.join(os.getcwd(), "library", "brands", brand_name, "rules.json")
     if os.path.exists(rule_path):
         print(f"📖 读取到 {brand_name} 品牌手册规则: {rule_path}")
         try:
@@ -37,10 +30,7 @@ def load_brand_rules(brand_name):
 
 def load_feng_shui_rules():
     """加载风水/文化逻辑规则"""
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    library_path = os.path.join(script_dir, "..", "library")
-    fs_path = os.path.join(library_path, "feng_shui", "basic_rules.json")
-    
+    fs_path = os.path.join(os.getcwd(), "library", "feng_shui", "basic_rules.json")
     if os.path.exists(fs_path):
         try:
             with open(fs_path, 'r') as f:
@@ -50,193 +40,216 @@ def load_feng_shui_rules():
             return {}
     return {}
 
-def solve_layout(dims, brand=None):
+def solve_layout(dims, brand=None, instruction_modifiers=None):
     rules = load_brand_rules(brand)
     feng_shui = load_feng_shui_rules()
+    modifiers = instruction_modifiers or {}
     
     print(f"🧠 AI Solver 启动: 分析 {dims['width']}x{dims['depth']}mm 空间 (Brand: {brand or 'Generic'})...")
-    print(f"   - 主通道约束: {rules['clearance_aisle_main']}mm")
-    if feng_shui:
-        print(f"   - 风水引擎已激活: 财位计算中 ({feng_shui['cashier_position']['preferred']})...")
     
-    layout_objects = []
-    width = dims['width']
-    depth = dims['depth']
-
-    # 图库尺寸 (Dimensions from Library - Mock)
+    # 图库尺寸
     LIBRARY = {
         "shelf_std": {"w": 1200, "d": 450},
         "cashier_desk": {"w": 1800, "d": 600},
         "fitting_room": {"w": 1200, "d": 1200}
     }
-
-    # ---------------------------------------------------------
-    # 1. 放置收银台 (动态逻辑：风水 vs 效率)
-    # ---------------------------------------------------------
-    cashier = LIBRARY["cashier_desk"]
     
-    # 默认：靠近入口 (Efficiency)
-    cashier_x = width - cashier["w"] - 500
-    cashier_y = 500
+    layout_objects = []
+    width = dims['width']
+    depth = dims['depth']
 
-    # 风水修正：寻找“明财位” (对角线位置)
-    if feng_shui and feng_shui.get("cashier_position", {}).get("preferred") == "diagonal_corner":
-        print("      ⚡️ [风水] 检测到入口在下方，将收银台移至右上角(明财位)...")
-        # 移到深处 (Depth - size - margin)
-        cashier_y = depth - cashier["d"] - 1500 
-        # 保持在右侧
-        cashier_x = width - cashier["w"] - 500
+    # ---------------------------------------------------------
+    # 0. 准备几何环境 (Vector Environment)
+    # ---------------------------------------------------------
+    # 根据 dims 中的 'shape' 参数生成不同户型
+    shape_type = dims.get('shape', 'RECT')
+    w, d = width, depth
+    
+    if shape_type == 'L_SHAPE':
+        # 左下角缺一块的L型
+        # (0,d) -> (w,d) -> (w,0) -> (w/2, 0) -> (w/2, d/2) -> (0, d/2)
+        boundary_coords = [
+            (0, d), (w, d), (w, 0), 
+            (w/2, 0), (w/2, d/2), (0, d/2)
+        ]
+        print(f"   - 形状模式: L型店铺")
+    elif shape_type == 'TRIANGLE':
+        # 等腰三角形
+        boundary_coords = [(0, 0), (w, 0), (w/2, d)]
+        print(f"   - 形状模式: 三角形店铺")
+    elif shape_type == 'SLANTED':
+        # 右边墙是斜的梯形
+        # (0,0) -> (w,0) -> (w-1500, d) -> (0, d)
+        boundary_coords = [(0, 0), (w, 0), (w-1500, d), (0, d)]
+        print(f"   - 形状模式: 斜墙梯形")
     else:
-        print("      ⚙️ [效率] 将收银台放置在入口旁，方便结账...")
-    
-    layout_objects.append({
-        "id": "cashier_01",
-        "block_id": "cashier_desk",
-        "pos": [cashier_x, cashier_y],
-        "rot": 0,
-        "layer": "FURNITURE_FIXED"
-    })
-    
-    print(f"  - 已锁定收银台位置: ({cashier_x}, {cashier_y})")
+        # 默认矩形 (RECT)
+        boundary_coords = [(0, 0), (w, 0), (w, d), (0, d)]
+        print(f"   - 形状模式: 标准矩形")
 
     # ---------------------------------------------------------
-    # 2. 放置试衣间 (Rule: 最深处，左侧)
+    # 1. 放置固定设施 (Cashier + Fitting)
     # ---------------------------------------------------------
+    # 为避免固定设施还在“缺口”里，简单的逻辑：尽量往右上/左上靠，或者基于边界重心
+    # 这里维持简单逻辑：L型时，收银台还是放右上 (safe), 试衣间放左上(可能是缺口?)
+    # 动态调整：如果 L_SHAPE，试衣间 Y 必须 > d/2
+    
+    cashier = LIBRARY["cashier_desk"]
+    cx, cy = width - cashier["w"] - 500, 500
+    if shape_type == 'L_SHAPE': cx, cy = width - cashier["w"] - 500, d - cashier["d"] - 1500 # 放到深处
+    
+    # 风水修正
+    if feng_shui and feng_shui.get("cashier_position", {}).get("preferred") == "diagonal_corner":
+        # 简单找个深处
+        cx, cy = width - cashier["w"] - 500, depth - cashier["d"] - 1500
+
+    layout_objects.append({
+        "id": "cashier_01", "block_id": "cashier_desk",
+        "pos": [cx, cy], "rot": 0, "layer": "FURNITURE_FIXED",
+        "size": [cashier["w"], cashier["d"]],
+        "corners": [[cx, cy], [cx + cashier["w"], cy],
+                    [cx + cashier["w"], cy + cashier["d"]], [cx, cy + cashier["d"]]]
+    })
+
     fitting = LIBRARY["fitting_room"]
-    # 放在左上角 (0+边距, 深-1200-边距)
-    fitting_x = 500
-    fitting_y = depth - fitting["d"] - 500
-    
+    fx, fy = 500, depth - fitting["d"] - 500
+    # L型修正: 若左下角缺口 (0,0) -> (w/2, d/2) 是空的. 
+    # 左上角 (0, d) 是存在的. 
     layout_objects.append({
-        "id": "fitting_01",
-        "block_id": "fitting_room",
-        "pos": [fitting_x, fitting_y],
-        "rot": 0,
-        "layer": "FURNITURE_FIXED"
+        "id": "fitting_01", "block_id": "fitting_room",
+        "pos": [fx, fy], "rot": 0, "layer": "FURNITURE_FIXED",
+        "size": [fitting["w"], fitting["d"]],
+        "corners": [[fx, fy], [fx + fitting["w"], fy],
+                    [fx + fitting["w"], fy + fitting["d"]], [fx, fy + fitting["d"]]]
     })
-    print(f"  - 已锁定试衣间位置: ({fitting_x}, {fitting_y})")
 
-    # ---------------------------------------------------------
-    # 0. 初始化几何环境 (Shapely World)
-    # ---------------------------------------------------------
-    # 假设输入是矩形，构建 Polygon [(0,0), (w,0), (w,d), (0,d)]
-    # 未来这里可以直接接收 Point 数组来支持异形
-    store_shape = box(0, 0, width, depth)
+    # ... (障碍物逻辑保持通用) ...
+    # 简单化：Demo模式下对于异形，暂不加额外中间的柱子，以免太乱
+    structure_obstacles = []
+    if shape_type == 'RECT':
+        structure_obstacles = [{"id": "col_1", "pos": [width/2, depth/2], "w": 600, "d": 600}]
+
+    # ... (后续逻辑不变，直接调用 VectorEngine) ...
     
-    # 构建所有障碍物的 Shapely 对象
-    # 1. 静态障碍物 (柱子)
-    obstacle_polys = []
-    # 假设 Input 里应该有 obstacles 字段，这里先 Mock 一个柱子
-    # 真实场景：obstacles = [ ... read from json ... ]
-    mock_column = box(4000, 4000, 4600, 4600)
-    obstacle_polys.append(mock_column)
+    # B. 将所有 固定设施 + 结构柱 转换为 Shapely Box
+    from shapely.geometry import box
+    shapely_obstacles = []
     
-    # 2. 已放置的固定家具 (收银台等)
-    # 它们的几何体会在 loop 中动态添加到 obstacle_polys 里吗？
-    # 最好是专门维护一个 placed_items list
-    
-    def get_shelf_poly(x, y, w, d):
-        return box(x, y, x+w, y+d)
-
-    def check_collision_shapely(x, y, w, d):
-        """高级碰撞检测 (Shapely)"""
-        current_shelf = get_shelf_poly(x, y, w, d)
-        
-        # Rule 1: 必须完全在店铺内
-        if not store_shape.contains(current_shelf):
-            return True # 出界了算撞
-            
-        # Rule 2: 必须不撞柱子
-        for ob in obstacle_polys:
-            if current_shelf.intersects(ob):
-                return True # 撞障碍物
-                
-        # Rule 3: 必须不撞其他家具
-        for obj in layout_objects:
-             # 反解出 bounding box
-             # 注意：由于数据结构只有 pos，我们需要知道该物体的宽高
-             # 这里需要 lookup LIBRARY
-             obj_id = obj.get("block_id")
-             # 简单查表 (MVP)
-             if "cashier" in obj_id: ow, od = 1800, 600
-             elif "fitting" in obj_id: ow, od = 1200, 1200
-             else: ow, od = 1200, 450 # 默认货架
-             
-             ox, oy = obj["pos"]
-             existing_poly = box(ox, oy, ox+ow, oy+od)
-             
-             if current_shelf.intersects(existing_poly):
-                 return True
-                 
-        return False
-
-    # ... (Zone Logic) ...
-
-    while current_y + shelf["d"] < zone_y_end:
-        while current_x + shelf["w"] < zone_x_end:
-            
-            # --- 使用 Shapely 进行检测 ---
-            if not check_collision_shapely(current_x, current_y, shelf["w"], shelf["d"]):
-                layout_objects.append({
-                    "id": f"shelf_{row_count}_{shelf_count}",
-                    "block_id": "shelf_std",
-                    "pos": [current_x, current_y],
-                    "rot": 0,
-                    "layer": "FURNITURE_MOVABLE"
-                })
-                shelf_count += 1
-            else:
-                # print(f"   ⚠️ 碰撞警告 (Shapely): ({current_x}, {current_y})")
-                pass
-            
-            # X轴步进
-            current_x += shelf["w"] + 600
-            
-        current_x = zone_x_start
-        row_count += 1
-        current_y += shelf["d"] + rules.get("clearance_shelf_gap", 900)
-
-    # 将障碍物也加入输出，便于 CAD 绘制 (可选)
-    for ob in obstacles:
-         layout_objects.append({
-            "id": ob["id"],
-            "block_id": "column_600",
-            "pos": ob["pos"],
-            "rot": 0,
-            "layer": "OBSTACLES" # 专用图层
+    for ob in structure_obstacles:
+        layout_objects.append({
+            "id": ob["id"], "block_id": "column_600",
+            "pos": ob["pos"], "rot": 0, "layer": "OBSTACLES",
+            "size": [ob["w"], ob["d"]],
+            "corners": [[ob["pos"][0], ob["pos"][1]],
+                        [ob["pos"][0] + ob["w"], ob["pos"][1]],
+                        [ob["pos"][0] + ob["w"], ob["pos"][1] + ob["d"]],
+                        [ob["pos"][0], ob["pos"][1] + ob["d"]]]
         })
+        shapely_obstacles.append(box(ob["pos"][0], ob["pos"][1], ob["pos"][0]+ob["w"], ob["pos"][1]+ob["d"]))
+        
+    shapely_obstacles.append(box(cx, cy, cx + cashier["w"], cy + cashier["d"]))
+    shapely_obstacles.append(box(fx, fy, fx + fitting["w"], fy + fitting["d"]))
 
-    print(f"  - 智能填充完成: 生成了 {shelf_count} 个中岛货架 (已自动避开柱子)")
+    # ---------------------------------------------------------
+    # 3. 启动向量排布引擎 (The Vector Engine)
+    # ---------------------------------------------------------
+    try:
+        # 动态导入
+        import sys
+        sys.path.append(os.path.dirname(__file__))
+        from vector_layout_engine import VectorLayoutEngine
+        
+        # 初始化引擎
+        engine = VectorLayoutEngine(boundary_coords, obstacles=shapely_obstacles)
+        
+        # 获取品牌规则参数
+        shelf_w = LIBRARY["shelf_std"]["w"]
+        shelf_d = LIBRARY["shelf_std"]["d"]
+        
+        # 应用指令修正 (Neuro-Symbolic Injection)
+        base_aisle = rules.get("clearance_aisle_main", 1200)
+        aisle_w = base_aisle + modifiers.get('aisle_width_modifier', 0)
+        
+        shelf_gap = 50 + modifiers.get('shelf_gap_modifier', 0)
+        
+        if modifiers:
+            print(f"   ⚡️ 指令生效: 通道宽度 {base_aisle} -> {aisle_w}, 货架间距 50 -> {shelf_gap}")
+        
+        # 生成
+        placements = engine.generate_layout(
+            shelf_w=shelf_w, 
+            shelf_d=shelf_d, 
+            aisle_width=aisle_w,
+            shelf_gap=shelf_gap
+        )
+        
+        for idx, p in enumerate(placements):
+            # 货架 pos 是中心点，真实轮廓以 corners 为准（含旋转）
+            corners = [[float(x), float(y)] for x, y in list(p["shape"].exterior.coords)[:-1]]
+            layout_objects.append({
+                "id": f"shelf_{idx}",
+                "block_id": "shelf_std",
+                "pos": [p["pos"][0], p["pos"][1]],
+                "rot": p["rot"],
+                "layer": "FURNITURE_MOVABLE",
+                "size": [shelf_w, shelf_d],
+                "corners": corners
+            })
+            
+    except ImportError as e:
+        print(f"⚠️ VectorEngine Error: {e}")
 
-    return {
-        "project_info": dims,
-        "objects": layout_objects
-    }
+    return {"project_info": dims, "boundary": boundary_coords, "objects": layout_objects}
 
 import sys
-
-# ... imports ...
+import argparse
 
 if __name__ == "__main__":
-    # 默认值
-    input_dims = {"width": 5000, "depth": 8000}
-    brand = "anta"
-    output_file = os.path.join(os.getcwd(), "output", "solved_layout.json")
-
-    # 命令行参数: python ai_layout_solver.py [width] [depth] [brand] [output_path]
-    if len(sys.argv) > 1:
-        try:
-            input_dims["width"] = int(sys.argv[1])
-            input_dims["depth"] = int(sys.argv[2])
-            if len(sys.argv) > 3: brand = sys.argv[3]
-            if len(sys.argv) > 4: output_file = sys.argv[4]
-        except Exception as e:
-            print(f"⚠️ 解析参数失败: {e}")
-
-    solution = solve_layout(input_dims, brand=brand)
+    parser = argparse.ArgumentParser(description='AI Retail Design Layout Solver')
+    parser.add_argument('--width', type=int, default=5000, help='Store Width (mm)')
+    parser.add_argument('--depth', type=int, default=8000, help='Store Depth (mm)')
+    parser.add_argument('--shape', type=str, default='RECT', choices=['RECT', 'L_SHAPE', 'TRIANGLE', 'SLANTED'], help='Store Shape')
+    parser.add_argument('--brand', type=str, default='anta', help='Brand Name (for SI rules)')
+    parser.add_argument('--instruction', type=str, default='', help='Natural Language Instruction')
+    parser.add_argument('--output', type=str, default=os.path.join('output', 'solved_layout.json'), help='Output layout JSON path')
     
-    os.makedirs(os.path.dirname(output_file), exist_ok=True)
-    with open(output_file, "w") as f:
+    args = parser.parse_args()
+    
+    # 兼容旧版参数
+    input_dims = {
+        "width": args.width,
+        "depth": args.depth,
+        "shape": args.shape
+    }
+    
+    # --- Neuro-Symbolic Layer 1: NLP Parameter Tuning ---
+    # 在调用求解器之前，先根据自然语言微调参数
+    # 这里是一个简单的关键词规则，真实场景可以用 LLM
+    instruction = args.instruction
+    dynamic_rules = {}
+    
+    if instruction:
+        print(f"🧠 [NLP] 收到指令: '{instruction}'")
+        if "拥挤" in instruction or "特卖" in instruction or "死抠成本" in instruction:
+            print("   -> 意图识别: 高密度 (High Density)")
+            dynamic_rules['aisle_width_modifier'] = -200 # 通道变窄
+            dynamic_rules['shelf_gap_modifier'] = -50
+        elif "高端" in instruction or "宽敞" in instruction or "体验" in instruction:
+            print("   -> 意图识别: 体验优先 (Luxury Experience)")
+            dynamic_rules['aisle_width_modifier'] = 600  # 通道变宽
+            dynamic_rules['shelf_gap_modifier'] = 500
+            
+    # 我们需要在 solve_layout 里支持把 dynamic_rules 传进去，
+    # 但为了不破坏函数签名，我们暂时把这些 modifier 注入到 brand rules 里 (Hack)
+    # 或者直接修改 solve_layout 只接受 kwargs
+    
+    # 这里采用更稳妥的方式：直接修改 solve_layout
+    solution = solve_layout(input_dims, brand=args.brand, instruction_modifiers=dynamic_rules)
+    
+    out_dir = os.path.dirname(args.output)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    with open(args.output, "w") as f:
         json.dump(solution, f, indent=2)
     
-    print(f"✅ 布局已保存: {output_file}")
+    print(f"✅ 布局已保存: {args.output}")
